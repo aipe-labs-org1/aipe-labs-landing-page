@@ -4,6 +4,7 @@ import path from "node:path";
 import matter from "gray-matter";
 import { cache } from "react";
 import { z } from "zod";
+import { COHORT } from "./cohort";
 
 const CONTENT_DIR = path.join(process.cwd(), "content");
 
@@ -17,7 +18,7 @@ const courseSchema = z.object({
 
 const lessonFrontMatter = z.object({
   title: z.string(),
-  day: z.number().int().min(1).max(7).optional(),
+  day: z.number().int().min(1).max(COHORT.courseDays).optional(),
   order: z.number().default(1),
   type: z.enum(["text", "video"]).default("text"),
   videoId: z.string().optional(),
@@ -84,9 +85,9 @@ export async function getLesson(course: string, slug: string): Promise<Lesson | 
   return file ? loadLessonFile(course, file) : null;
 }
 
-/** Lessons grouped as Day 1..7 (days with no lessons are included, empty). */
+/** Lessons grouped as Day 1..courseDays (days with no lessons are included, empty). */
 export function lessonsByDay(course: Course): { day: number; lessons: LessonMeta[] }[] {
-  return Array.from({ length: 7 }, (_, i) => ({
+  return Array.from({ length: COHORT.courseDays }, (_, i) => ({
     day: i + 1,
     lessons: course.lessons.filter((l) => l.day === i + 1),
   }));

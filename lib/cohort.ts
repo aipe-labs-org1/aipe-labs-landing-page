@@ -8,6 +8,8 @@ export const COHORT = {
   priceLabel: "₹4,999",
   /** Hours an accepted applicant has to pay before the seat is released. */
   paymentWindowHours: 72,
+  /** Length of the cohort and of each course, in days. The LMS shows Day 1..courseDays. */
+  courseDays: 15,
 
   // TODO(#1): replace with confirmed dates. Leave null until decided; pages fall back to startLabel.
   startLabel: "Jan 2027",

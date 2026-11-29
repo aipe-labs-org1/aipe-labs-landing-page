@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { ProgressBar } from "@/components/ProgressBar";
 import { requireMember } from "@/lib/auth";
+import { COHORT } from "@/lib/cohort";
 import { getCourse, lessonsByDay } from "@/lib/content";
 import { completedLessons, courseProgress } from "@/lib/progress";
 
@@ -25,7 +26,7 @@ export default async function CoursePage({ params }: { params: Promise<{ course:
       <h1>{course.title}</h1>
       <p className="muted">{course.description}</p>
       <div className="card" style={{ margin: "20px 0 8px" }}>
-        <div className="label">By day 7</div>
+        <div className="label">By day {COHORT.courseDays}</div>
         <p style={{ marginBottom: 14 }}>{course.outcome}</p>
         <ProgressBar completed={p.completed} total={p.total} />
       </div>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ProgressBar } from "@/components/ProgressBar";
 import { requireMember } from "@/lib/auth";
+import { COHORT } from "@/lib/cohort";
 import { getCourses } from "@/lib/content";
 import { completedLessons, courseProgress } from "@/lib/progress";
 
@@ -45,9 +46,9 @@ export default async function LearnPage() {
           const p = courseProgress(c, done);
           return (
             <Link key={c.slug} href={`/learn/${c.slug}`} className="course-card">
-              <span className="small dim" style={{ fontFamily: "var(--mono)" }}>TRACK 0{c.order} · 7 DAYS</span>
+              <span className="small dim" style={{ fontFamily: "var(--mono)" }}>TRACK 0{c.order} · {COHORT.courseDays} DAYS</span>
               <h3>{c.title}</h3>
-              <p className="outcome">By day 7: {c.outcome}</p>
+              <p className="outcome">By day {COHORT.courseDays}: {c.outcome}</p>
               <div style={{ marginTop: "auto" }}><ProgressBar completed={p.completed} total={p.total} /></div>
             </Link>
           );

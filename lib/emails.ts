@@ -76,7 +76,7 @@ export function rejected(a: { name: string; email: string }): Email {
 
 Thanks for applying. We can't offer you a seat in ${COHORT.name}. We had more applications than seats, and we picked the projects we think can ship in 15 days with what the cohort covers.
 
-We'll email you when the next cohort opens. If you scope your project down to something you can demo in a week, apply again.
+We'll email you when the next cohort opens. If you scope your project down to something you can demo in ${COHORT.courseDays} days, apply again.
 
 ${SIGN_OFF}`,
   };
@@ -97,7 +97,7 @@ Later, log in any time at the same site with this email.
 2. Join the cohort Slack:
 ${slackUrl ?? "We'll send your Slack invite before Day 1."}
 
-3. Before Day 1, write one sentence: what will you demo on day 7?
+3. Before Day 1, write one sentence: what will you demo on day ${COHORT.courseDays}?
 
 Razorpay emails your payment receipt separately. Refunds: ${COHORT.refundPolicy}
 
