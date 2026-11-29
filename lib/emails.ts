@@ -74,7 +74,7 @@ export function rejected(a: { name: string; email: string }): Email {
     subject: `Your AIPE Labs ${COHORT.name} application`,
     text: `Hi ${first(a.name)},
 
-Thanks for applying. We can't offer you a seat in ${COHORT.name}. We had more applications than seats, and we picked the projects we think can ship in 7 days with what the cohort covers.
+Thanks for applying. We can't offer you a seat in ${COHORT.name}. We had more applications than seats, and we picked the projects we think can ship in 15 days with what the cohort covers.
 
 We'll email you when the next cohort opens. If you scope your project down to something you can demo in a week, apply again.
 

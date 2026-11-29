@@ -8,8 +8,12 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "db:migrate": "node scripts/migrate.mjs",
-    "test": "node --conditions=react-server --test tests/*.test.ts"
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
+    "test": "node --conditions=react-server --test tests/*.test.ts",
+    "local": "node scripts/local.mjs",
+    "local:start": "node scripts/local.mjs start",
+    "local:stop": "node scripts/local.mjs stop",
+    "local:status": "node scripts/local.mjs status"
   },
   "engines": {
     "node": ">=20"

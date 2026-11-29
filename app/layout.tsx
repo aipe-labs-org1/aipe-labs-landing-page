@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "AIPE Labs", template: "%s · AIPE Labs" },
-  description: "AIPE Labs: ship your AI product in 7 days.",
+  description: "AIPE Labs: ship your AI product in 15 days.",
 };
 
 export const viewport: Viewport = { themeColor: "#0a0a0b", width: "device-width", initialScale: 1 };

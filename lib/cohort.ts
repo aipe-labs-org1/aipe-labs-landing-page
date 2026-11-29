@@ -4,9 +4,8 @@ export const COHORT = {
   id: "cohort-1",
   name: "Cohort 1",
   seatCap: 20,
-  pricePaise: 2999_00,
-  priceLabel: "₹2,999",
-  nextCohortPriceLabel: "₹7,999",
+  pricePaise: 4999_00,
+  priceLabel: "₹4,999",
   /** Hours an accepted applicant has to pay before the seat is released. */
   paymentWindowHours: 72,
 
@@ -14,8 +13,8 @@ export const COHORT = {
   startLabel: "Jan 2027",
   /** Day 1 kickoff, ISO with IST offset, e.g. "2027-01-11T19:00:00+05:30" */
   day1: null as string | null,
-  day4: null as string | null,
-  day7: null as string | null,
+  day8: null as string | null,
+  day15: null as string | null,
   /** Last moment to apply, ISO with IST offset. */
   applicationDeadline: null as string | null,
 

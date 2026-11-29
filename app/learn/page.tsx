@@ -18,7 +18,7 @@ export default async function LearnPage() {
     <main className="page">
       <div className="label">AIPE Labs · Cohort 1</div>
       <h1>Welcome back, {firstName}</h1>
-      <p className="muted" style={{ marginBottom: 24 }}>Four 7-day courses. One lesson and one build task a day.</p>
+      <p className="muted" style={{ marginBottom: 24 }}>Four 15-day courses. One lesson and one build task a day.</p>
 
       {last ? (
         <div className="card continue">

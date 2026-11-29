@@ -8,7 +8,7 @@ Landing page, application flow, payments and LMS for AIPE Labs Cohort 1. Next.js
 | `/apply` | Application form → `applications` table. Waitlist once 20 seats are paid or the deadline passes |
 | `/admin/applications` | Team only. Accept / reject, seat counts, 36h-overdue highlight, per-application log |
 | `/admin/progress` | Team only. Lessons completed per member per course |
-| `/pay/<token>` | Accepted applicant pays ₹2,999 with Razorpay Checkout |
+| `/pay/<token>` | Accepted applicant pays ₹4,999 with Razorpay Checkout |
 | `/login` | Email magic link (paid members and team only) |
 | `/learn` | LMS. Paid members only; team can preview |
 
@@ -17,9 +17,22 @@ Landing page, application flow, payments and LMS for AIPE Labs Cohort 1. Next.js
 ```bash
 npm install
 cp .env.example .env.local          # fill in DATABASE_URL and ADMIN_EMAILS at minimum
-npm run db:migrate                  # reads DATABASE_URL from the environment
-npm run dev
+npm run db:migrate                  # reads DATABASE_URL from .env.local
+npm run local:start                 # checks setup + database, starts the app in the background
+npm run local:stop
 ```
+
+Next.js serves the frontend (pages) and the backend (API routes, server actions) from one process, so one server covers both.
+
+| Command | Standalone script (works from any folder) | What it does |
+|---|---|---|
+| `npm run local:start` | `scripts/start.ps1` / `scripts/start.sh` | Checks `node_modules`, `.env.local` and the database, then starts the server and waits until it answers |
+| `npm run local:stop` | `scripts/stop.ps1` / `scripts/stop.sh` | Stops the server and everything it started |
+| `npm run local:status` | `scripts/status.ps1` / `scripts/status.sh` | Shows whether it's running |
+| `npm run local -- restart` | `scripts/restart.ps1` / `scripts/restart.sh` | Stop, then start |
+| `npm run local -- logs` | `scripts/logs.ps1` / `scripts/logs.sh` | Last 50 lines of the server log (`.local/server.log`): login links show up here |
+
+Options: `--port 4000` (pass it to every command), `--no-db-check` to start without a database. For live logs in the terminal, use `npm run dev` instead.
 
 Without `RESEND_API_KEY`, emails (login links, payment links) are printed to the server log, so you can click through the whole flow locally.
 
