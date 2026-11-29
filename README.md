@@ -29,6 +29,14 @@ Next.js serves both the frontend (pages) and the backend (auth routes, server ac
 | `npm run local -- restart` | Stop, then start |
 | `npm run local -- logs` | Last 50 lines of the server log (`.local/server.log`) |
 
+The same commands exist as standalone scripts in [scripts/](scripts/), which work from any folder (no `npm`, no need to `cd` first):
+
+| Windows (PowerShell) | macOS / Linux / Git Bash |
+|---|---|
+| `.\scripts\start.ps1` | `./scripts/start.sh` |
+| `.\scripts\stop.ps1` | `./scripts/stop.sh` |
+| `.\scripts\status.ps1` · `restart.ps1` · `logs.ps1` | `./scripts/status.sh` · `restart.sh` · `logs.sh` |
+
 Options: `--port 4000` to use another port (pass it to every command), and `--no-db-check` to start without a database (pages that need login won't work).
 
 For live logs in the terminal, use `npm run dev` instead.
