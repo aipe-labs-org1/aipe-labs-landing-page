@@ -55,17 +55,17 @@ All listed in `.env.example`. Set them in Vercel → Project → Settings → En
 
 ## Database
 
-SQL migrations live in `db/migrations/` and run in order with `npm run db:migrate` (tracked in `schema_migrations`). Never edit an applied migration; add a new file.
+All tables live in the `cohort` schema, so the app can share a database (e.g. Supabase) with other apps. SQL migrations live in `db/migrations/` and run in order with `npm run db:migrate` (tracked in `cohort.schema_migrations`; unqualified names in migration files land in `cohort`). Never edit an applied migration; add a new file.
 
 Useful queries:
 
 ```sql
 -- Seats
-select status, count(*) from applications where cohort = 'cohort-1' group by status;
+select status, count(*) from cohort.applications where cohort = 'cohort-1' group by status;
 
 -- Everything that happened to one applicant
 select e.created_at, e.action, e.actor, e.detail
-from application_events e join applications a on a.id = e.application_id
+from cohort.application_events e join cohort.applications a on a.id = e.application_id
 where a.email = 'someone@example.com' order by e.created_at;
 ```
 

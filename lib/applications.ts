@@ -32,7 +32,7 @@ type Tx = postgres.TransactionSql | postgres.Sql;
 
 async function log(tx: Tx, applicationId: string, action: string, actor: string, detail?: Record<string, unknown>) {
   await tx`
-    insert into application_events (application_id, action, actor, detail)
+    insert into cohort.application_events (application_id, action, actor, detail)
     values (${applicationId}, ${action}, ${actor}, ${detail ? tx.json(detail as postgres.JSONValue) : null})`;
 }
 
@@ -54,7 +54,7 @@ async function lockCohort(tx: Tx) {
 /** Accepted applicants past their payment deadline lose the seat. Run before reading seat counts. */
 export async function expireStale(): Promise<number> {
   const rows = await db()`
-    update applications set status = 'expired', updated_at = now()
+    update cohort.applications set status = 'expired', updated_at = now()
     where cohort = ${COHORT.id} and status = 'accepted' and pay_deadline < now()
     returning id`;
   for (const r of rows) await log(db(), r.id, "expired", "system");
@@ -67,7 +67,7 @@ export async function seatCounts(tx: Tx = db()): Promise<Seats> {
   const [r] = await tx`
     select count(*) filter (where status = 'paid')::int as paid,
            count(*) filter (where status = 'accepted' and pay_deadline > now())::int as accepted
-    from applications where cohort = ${COHORT.id}`;
+    from cohort.applications where cohort = ${COHORT.id}`;
   const taken = r.paid + r.accepted;
   return { paid: r.paid, accepted: r.accepted, taken, cap: COHORT.seatCap, left: Math.max(0, COHORT.seatCap - taken) };
 }
@@ -89,7 +89,7 @@ export async function submitApplication(input: {
 
   // Same email again: update the details, keep whatever status the application already has.
   const [row] = await db()`
-    insert into applications (cohort, name, email, phone, building, status)
+    insert into cohort.applications (cohort, name, email, phone, building, status)
     values (${COHORT.id}, ${input.name}, ${email}, ${input.phone}, ${input.building}, ${status})
     on conflict (cohort, email) do update
       set name = excluded.name, phone = excluded.phone, building = excluded.building, updated_at = now()
@@ -112,8 +112,8 @@ export async function listApplications(): Promise<(Application & { events: { act
   return (await db()`
     select a.*,
       coalesce((select json_agg(json_build_object('action', e.action, 'actor', e.actor, 'created_at', e.created_at) order by e.created_at desc)
-                from application_events e where e.application_id = a.id), '[]') as events
-    from applications a where a.cohort = ${COHORT.id}
+                from cohort.application_events e where e.application_id = a.id), '[]') as events
+    from cohort.applications a where a.cohort = ${COHORT.id}
     order by case a.status when 'submitted' then 0 when 'accepted' then 1 when 'refund_needed' then 2 else 3 end, a.created_at asc`) as never;
 }
 
@@ -127,7 +127,7 @@ export async function acceptApplication(id: string, actor: string): Promise<Deci
     const seats = await seatCounts(tx);
     if (seats.taken >= COHORT.seatCap) return { ok: false as const, error: `All ${COHORT.seatCap} seats are paid or held by accepted applicants.` };
     const rows = await tx`
-      update applications
+      update cohort.applications
       set status = 'accepted', decided_at = now(), decided_by = ${actor}, updated_at = now(),
           pay_token = coalesce(pay_token, ${token}),
           pay_deadline = now() + ${`${COHORT.paymentWindowHours} hours`}::interval
@@ -147,7 +147,7 @@ export async function sendPaymentEmail(app: Application) {
 }
 
 export async function resendPaymentEmail(id: string, actor: string): Promise<DecisionResult> {
-  const [app] = (await db()`select * from applications where id = ${id} and status = 'accepted' and pay_deadline > now()`) as unknown as Application[];
+  const [app] = (await db()`select * from cohort.applications where id = ${id} and status = 'accepted' and pay_deadline > now()`) as unknown as Application[];
   if (!app) return { ok: false, error: "Only accepted applications inside their payment window can be re-sent." };
   await log(db(), id, "payment_link_resent", actor);
   await sendPaymentEmail(app);
@@ -156,7 +156,7 @@ export async function resendPaymentEmail(id: string, actor: string): Promise<Dec
 
 export async function rejectApplication(id: string, actor: string): Promise<DecisionResult> {
   const rows = (await db()`
-    update applications set status = 'rejected', decided_at = now(), decided_by = ${actor}, updated_at = now()
+    update cohort.applications set status = 'rejected', decided_at = now(), decided_by = ${actor}, updated_at = now()
     where id = ${id} and cohort = ${COHORT.id} and status in ('submitted', 'waitlist', 'accepted', 'expired')
     returning *`) as unknown as Application[];
   if (rows.length === 0) return { ok: false, error: "This application can't be rejected from its current status." };
@@ -169,7 +169,7 @@ export async function rejectApplication(id: string, actor: string): Promise<Deci
 
 export async function applicationByPayToken(token: string): Promise<Application | null> {
   await expireStale();
-  const [row] = await db()`select * from applications where pay_token = ${token}`;
+  const [row] = await db()`select * from cohort.applications where pay_token = ${token}`;
   return (row as Application) ?? null;
 }
 
@@ -199,27 +199,27 @@ export async function fulfillPayment(input: {
 }): Promise<{ status: "granted" | "already_paid" | "refund_needed" | "unknown_order"; email?: string }> {
   const outcome = await db().begin(async (tx) => {
     await lockCohort(tx);
-    const [app] = (await tx`select * from applications where razorpay_order_id = ${input.orderId} for update`) as unknown as Application[];
+    const [app] = (await tx`select * from cohort.applications where razorpay_order_id = ${input.orderId} for update`) as unknown as Application[];
     if (!app) return { status: "unknown_order" as const };
     if (app.status === "paid" || app.status === "refund_needed") return { status: "already_paid" as const, email: app.email };
 
     const { paid } = await seatCounts(tx);
     if (paid >= COHORT.seatCap) {
       // Can only happen if someone pays after their seat was released and re-filled.
-      await tx`update applications set status = 'refund_needed', razorpay_payment_id = ${input.paymentId}, paid_at = now(), updated_at = now() where id = ${app.id}`;
+      await tx`update cohort.applications set status = 'refund_needed', razorpay_payment_id = ${input.paymentId}, paid_at = now(), updated_at = now() where id = ${app.id}`;
       await log(tx, app.id, "paid_over_cap", input.source, { paymentId: input.paymentId });
       return { status: "refund_needed" as const, email: app.email };
     }
 
     await tx`
-      update applications set status = 'paid', razorpay_payment_id = ${input.paymentId}, paid_at = now(), updated_at = now()
+      update cohort.applications set status = 'paid', razorpay_payment_id = ${input.paymentId}, paid_at = now(), updated_at = now()
       where id = ${app.id}`;
     const [user] = await tx`
-      insert into users (name, email, phone) values (${app.name}, ${app.email}, ${app.phone})
+      insert into cohort.users (name, email, phone) values (${app.name}, ${app.email}, ${app.phone})
       on conflict (email) do update set name = excluded.name, phone = excluded.phone
       returning id`;
     await tx`
-      insert into enrollments (user_id, cohort, status, payment_id) values (${user.id}, ${COHORT.id}, 'paid', ${input.paymentId})
+      insert into cohort.enrollments (user_id, cohort, status, payment_id) values (${user.id}, ${COHORT.id}, 'paid', ${input.paymentId})
       on conflict (user_id, cohort) do update set status = 'paid', payment_id = excluded.payment_id`;
     await log(tx, app.id, "paid", input.source, { orderId: input.orderId, paymentId: input.paymentId });
     return { status: "granted" as const, email: app.email, app };
@@ -233,7 +233,7 @@ export async function fulfillPayment(input: {
 }
 
 export async function attachOrder(appId: string, orderId: string) {
-  await db()`update applications set razorpay_order_id = ${orderId}, updated_at = now() where id = ${appId}`;
+  await db()`update cohort.applications set razorpay_order_id = ${orderId}, updated_at = now() where id = ${appId}`;
   await log(db(), appId, "order_created", "applicant", { orderId });
 }
 
@@ -242,8 +242,8 @@ export async function attachOrder(appId: string, orderId: string) {
 export async function memberProgress(): Promise<{ name: string; email: string; lessons: string[] }[]> {
   return (await db()`
     select u.name, u.email, coalesce(array_agg(p.lesson_slug) filter (where p.lesson_slug is not null), '{}') as lessons
-    from users u
-    join enrollments e on e.user_id = u.id and e.cohort = ${COHORT.id} and e.status = 'paid'
-    left join lesson_progress p on p.user_id = u.id
+    from cohort.users u
+    join cohort.enrollments e on e.user_id = u.id and e.cohort = ${COHORT.id} and e.status = 'paid'
+    left join cohort.lesson_progress p on p.user_id = u.id
     group by u.id order by u.name`) as never;
 }

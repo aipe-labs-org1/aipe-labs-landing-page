@@ -22,7 +22,7 @@ export function normalizeEmail(email: string): string {
 async function canLogIn(email: string): Promise<boolean> {
   if (isAdmin(email)) return true;
   const rows = await db()`
-    select 1 from users u join enrollments e on e.user_id = u.id
+    select 1 from cohort.users u join cohort.enrollments e on e.user_id = u.id
     where u.email = ${email} and e.cohort = ${COHORT.id} and e.status = 'paid' limit 1`;
   return rows.length > 0;
 }
@@ -32,7 +32,7 @@ export async function createLoginLink(rawEmail: string, next = "/learn", ttlMinu
   const email = normalizeEmail(rawEmail);
   const token = newToken();
   await db()`
-    insert into login_tokens (token_hash, email, expires_at)
+    insert into cohort.login_tokens (token_hash, email, expires_at)
     values (${hashToken(token)}, ${email}, now() + ${`${ttlMinutes} minutes`}::interval)`;
   const url = new URL("/auth/verify", appUrl());
   url.searchParams.set("token", token);
@@ -55,7 +55,7 @@ export async function requestMagicLink(rawEmail: string, next = "/learn"): Promi
 /** Consumes a login token and starts a session. Returns false if the token is invalid or used. */
 export async function consumeLoginToken(token: string): Promise<boolean> {
   const rows = await db()`
-    update login_tokens set used_at = now()
+    update cohort.login_tokens set used_at = now()
     where token_hash = ${hashToken(token)} and used_at is null and expires_at > now()
     returning email`;
   if (rows.length === 0) return false;
@@ -67,7 +67,7 @@ export async function consumeLoginToken(token: string): Promise<boolean> {
 export async function startSession(email: string): Promise<void> {
   const session = newToken();
   await db()`
-    insert into sessions (token_hash, email, expires_at)
+    insert into cohort.sessions (token_hash, email, expires_at)
     values (${hashToken(session)}, ${email}, now() + ${`${SESSION_DAYS} days`}::interval)`;
   (await cookies()).set(SESSION_COOKIE, session, {
     httpOnly: true,
@@ -81,7 +81,7 @@ export async function startSession(email: string): Promise<void> {
 export async function endSession(): Promise<void> {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
-  if (token) await db()`delete from sessions where token_hash = ${hashToken(token)}`;
+  if (token) await db()`delete from cohort.sessions where token_hash = ${hashToken(token)}`;
   jar.delete(SESSION_COOKIE);
 }
 
@@ -90,7 +90,7 @@ export const sessionEmail = cache(async (): Promise<string | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const rows = await db()`
-    select email from sessions where token_hash = ${hashToken(token)} and expires_at > now()`;
+    select email from cohort.sessions where token_hash = ${hashToken(token)} and expires_at > now()`;
   return rows[0]?.email ?? null;
 });
 
@@ -104,9 +104,9 @@ export const requireMember = cache(async (next = "/learn"): Promise<Member> => {
 
   const rows = await db()`
     select u.id, u.name, u.email, u.last_lesson,
-           exists (select 1 from enrollments e
+           exists (select 1 from cohort.enrollments e
                    where e.user_id = u.id and e.cohort = ${COHORT.id} and e.status = 'paid') as paid
-    from users u where u.email = ${email}`;
+    from cohort.users u where u.email = ${email}`;
   const user = rows[0];
 
   if (user?.paid) return { id: user.id, name: user.name, email: user.email, lastLesson: user.last_lesson };
@@ -114,7 +114,7 @@ export const requireMember = cache(async (next = "/learn"): Promise<Member> => {
   if (isAdmin(email)) {
     // Team preview: give the admin a user row so progress works, without an enrollment.
     const [row] = await db()`
-      insert into users (name, email) values (${email.split("@")[0]}, ${email})
+      insert into cohort.users (name, email) values (${email.split("@")[0]}, ${email})
       on conflict (email) do update set email = excluded.email
       returning id, name, email, last_lesson`;
     return { id: row.id, name: row.name, email: row.email, lastLesson: row.last_lesson };
