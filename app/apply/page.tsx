@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Topbar } from "@/components/Topbar";
 import { cohortFull } from "@/lib/applications";
+import { dbConfigured } from "@/lib/db";
 import { applicationsClosed, COHORT, deadlineLabel, startLabel } from "@/lib/cohort";
 import { ApplyForm } from "./ApplyForm";
 
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ApplyPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const { from } = await searchParams;
+  if (!dbConfigured()) return <NotOpenYet />;
   const full = await cohortFull();
   const closed = applicationsClosed();
   const deadline = deadlineLabel();
@@ -49,6 +51,25 @@ export default async function ApplyPage({ searchParams }: { searchParams: Promis
         )}
 
         <ApplyForm submitLabel={waitlist ? "Join the waitlist" : "Send application"} />
+      </main>
+    </>
+  );
+}
+
+// Shown when the database isn't connected yet, instead of a server error.
+function NotOpenYet() {
+  return (
+    <>
+      <Topbar />
+      <main className="narrow stack">
+        <div className="label">AIPE Labs · {COHORT.name}</div>
+        <h1>Applications open shortly</h1>
+        <p className="muted">
+          The application form isn&apos;t live yet. Follow <a href="https://x.com/aipe_labs">@aipe_labs on X</a> or join
+          the <a href="https://www.skool.com/ai-product-engineering-labs-1638">Skool community</a> and we&apos;ll post the
+          moment it opens.
+        </p>
+        <p><Link href="/">← Back to AIPE Labs</Link></p>
       </main>
     </>
   );

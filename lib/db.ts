@@ -16,3 +16,8 @@ export function db(): postgres.Sql {
   }
   return globalThis.__aipeSql;
 }
+
+/** False until DATABASE_URL is set (e.g. a fresh Vercel environment). Pages use it to fail politely. */
+export function dbConfigured(): boolean {
+  return !!process.env.DATABASE_URL;
+}
