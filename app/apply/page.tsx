@@ -11,7 +11,14 @@ export const dynamic = "force-dynamic";
 export default async function ApplyPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const { from } = await searchParams;
   if (!dbConfigured()) return <NotOpenYet />;
-  const full = await cohortFull();
+  let full: boolean;
+  try {
+    full = await cohortFull();
+  } catch (err) {
+    // Database unreachable or misconfigured: don't send live traffic to a 500.
+    console.error("apply: database check failed", err);
+    return <NotOpenYet />;
+  }
   const closed = applicationsClosed();
   const deadline = deadlineLabel();
   const waitlist = full || closed;
