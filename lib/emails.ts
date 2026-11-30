@@ -4,7 +4,7 @@ import type { Email } from "./email";
 
 // Every email the apply → pay flow sends. Plain text on purpose: it lands in the inbox, not Promotions.
 
-const SIGN_OFF = "Hitesh, Sujay and Ruthwik\nAIPE Labs";
+const SIGN_OFF = "Hitesh and Sujay\nAIPE Labs";
 
 export function applicationReceived(a: { name: string; email: string }): Email {
   return {
