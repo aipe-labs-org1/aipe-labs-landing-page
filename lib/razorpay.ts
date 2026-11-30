@@ -40,14 +40,22 @@ function safeEqualHex(a: string, b: string): boolean {
 }
 
 /** Checkout success handler signature: HMAC_SHA256(order_id|payment_id, key_secret). */
-export function verifyPaymentSignature(orderId: string, paymentId: string, signature: string, secret = keys().keySecret): boolean {
+export function verifyPaymentSignature(orderId: string, paymentId: string, signature: string, secret = process.env.RAZORPAY_KEY_SECRET): boolean {
+  // Only the secret is needed here. Missing config is a rejection, not a crash.
+  if (!secret) {
+    console.error("RAZORPAY_KEY_SECRET is not set; rejecting payment verification");
+    return false;
+  }
   const expected = createHmac("sha256", secret).update(`${orderId}|${paymentId}`).digest("hex");
   return safeEqualHex(expected, signature);
 }
 
 /** Webhook signature: HMAC_SHA256(raw body, webhook secret), in the X-Razorpay-Signature header. */
 export function verifyWebhookSignature(rawBody: string, signature: string, secret = process.env.RAZORPAY_WEBHOOK_SECRET): boolean {
-  if (!secret) throw new Error("RAZORPAY_WEBHOOK_SECRET is not set");
+  if (!secret) {
+    console.error("RAZORPAY_WEBHOOK_SECRET is not set; rejecting webhook");
+    return false;
+  }
   const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
   return safeEqualHex(expected, signature);
 }
