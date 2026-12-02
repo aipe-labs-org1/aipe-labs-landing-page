@@ -2,7 +2,7 @@
 
 The website and learning platform for **AIPE Labs Cohort 1**: a 14-day, India-only cohort where builders ship a real product with Claude Code and Codex. Formerly `aipe-labs-landing-page`.
 
-**Purpose:** take a visitor from the landing page to a paid, onboarded member working through lessons, with the team reviewing every application along the way. Strategy, curriculum, ideas, skills, prompts and agents live in the sibling repo [`aipe-labs-repo`](https://github.com/hiteshiat1/aipe-labs-repo).
+**Purpose:** take a visitor from the landing page to a paid, onboarded member working through lessons, with the team reviewing every application along the way. Strategy, curriculum, ideas, skills, prompts and agents live in the sibling repo [`aipe-labs-repo`](https://github.com/aipe-labs-org1/aipe-labs-repo).
 
 ## How it works
 
