@@ -74,7 +74,7 @@ export function rejected(a: { name: string; email: string }): Email {
     subject: `Your AIPE Labs ${COHORT.name} application`,
     text: `Hi ${first(a.name)},
 
-Thanks for applying. We can't offer you a seat in ${COHORT.name}. We had more applications than seats, and we picked the projects we think can ship in 15 days with what the cohort covers.
+Thanks for applying. We can't offer you a seat in ${COHORT.name}. We had more applications than seats, and we picked the projects we think can ship in 14 days with what the cohort covers.
 
 We'll email you when the next cohort opens. If you scope your project down to something you can demo in ${COHORT.courseDays} days, apply again.
 
@@ -90,7 +90,7 @@ export function welcome(a: { name: string; email: string }, loginUrl: string, sl
 
 Payment received. Your seat in ${COHORT.name} is confirmed, starting ${startLabel()}.
 
-1. Log in to your courses (link works once, valid for 7 days):
+1. Log in (link works once, valid for 7 days). You'll fill in a two-minute set-up form first, then land on your courses:
 ${loginUrl}
 Later, log in any time at the same site with this email.
 

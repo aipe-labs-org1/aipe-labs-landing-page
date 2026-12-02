@@ -33,8 +33,8 @@ export default async function PayPage({ params }: { params: Promise<{ token: str
             <h1>Confirm your seat, {app!.name.split(" ")[0]}</h1>
             <div className="card stack" style={{ gap: 10 }}>
               <Row k="Cohort" v={`${COHORT.name}, starts ${startLabel()}`} />
-              {COHORT.day15 && <Row k="Demo day" v={formatDate(COHORT.day15)} />}
-              <Row k="Includes" v="15-day live cohort, Slack, team review, and all four 15-day courses" />
+              {COHORT.day14 && <Row k="Demo day" v={formatDate(COHORT.day14)} />}
+              <Row k="Includes" v="14-day live cohort, Slack, team review, and all four courses" />
               <Row k="Price" v={`${COHORT.priceLabel} (founding price)`} />
               <Row k="Pay by" v={formatDate(new Date(app!.pay_deadline!).toISOString(), true)} />
             </div>

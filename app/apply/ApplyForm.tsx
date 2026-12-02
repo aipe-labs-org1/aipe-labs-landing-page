@@ -37,7 +37,7 @@ export function ApplyForm({ submitLabel }: { submitLabel: string }) {
       </div>
 
       <div className="field">
-        <label htmlFor="building">What will you build in the 15 days?</label>
+        <label htmlFor="building">What will you build in the 14 days?</label>
         <textarea id="building" name="building" required maxLength={500} defaultValue={v.building}
           placeholder="e.g. A WhatsApp bot that answers questions from my clinic's FAQ, live for 10 patients."
           aria-invalid={!!e.building} aria-describedby={e.building ? "building-error" : "building-hint"} />
