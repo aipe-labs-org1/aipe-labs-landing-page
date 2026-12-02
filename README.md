@@ -1,6 +1,48 @@
-# AIPE Labs
+# AIPE Landing + LMS (`aipe-landing-lms`)
 
-Landing page, application flow, payments and LMS for AIPE Labs Cohort 1. Next.js on Vercel, Postgres.
+The website and learning platform for **AIPE Labs Cohort 1**: a 14-day, India-only cohort where builders ship a real product with Claude Code and Codex. Formerly `aipe-labs-landing-page`.
+
+**Purpose:** take a visitor from the landing page to a paid, onboarded member working through lessons, with the team reviewing every application along the way. Strategy, curriculum, ideas, skills, prompts and agents live in the sibling repo [`aipe-labs-repo`](https://github.com/hiteshiat1/aipe-labs-repo).
+
+## How it works
+
+```text
+Visitor ─► / (landing) ─► /apply ─► team reviews in /admin ─► emailed /pay/<token> ─► Razorpay
+                                                                                        │
+Member ◄─ /learn (courses, progress, toolkit) ◄─ /onboarding (once) ◄─ magic-link login ◄┘
+```
+
+| Part | Tech | Notes |
+|---|---|---|
+| Web app + backend | Next.js 16 (App Router), React 19, TypeScript | pages, server actions and API routes in one process, deployed on Vercel |
+| Database | PostgreSQL (Supabase in production) via `postgres` | one `cohort` schema; SQL migrations in `db/migrations/`; row-level security on, no policies |
+| Auth | Email magic links, hashed tokens and sessions in Postgres | only paid members and the team (`ADMIN_EMAILS`) can log in |
+| Payments | Razorpay Checkout + webhook | one idempotent fulfilment path, seat cap enforced under a lock |
+| Email | Resend (printed to the server log when no key is set) | login links, payment links, welcome |
+| Lessons | MDX files in `content/<course>/` read from disk | text, plus video via Bunny (signed), Loom or YouTube |
+| Toolkit | Files in `toolkit/` listed in `manifest.json` | member-only downloads of skills, prompts and agents |
+| Landing page | Hand-written `landing/index.html`, dates filled from `lib/cohort.ts` | |
+
+Key code: `lib/cohort.ts` (cohort facts), `lib/auth.ts` (sessions and gates), `lib/applications.ts` (apply, accept, pay), `lib/content.ts` (lessons), `app/` (routes).
+
+## How to interact with it
+
+| You are | Do this |
+|---|---|
+| **Applicant** | Apply at `/apply`; if accepted you get a payment link by email |
+| **Member** | Log in at `/login`, finish `/onboarding` once, then use `/learn` and `/learn/toolkit` |
+| **Team** | Log in with an `ADMIN_EMAILS` address: review applications at `/admin/applications`, see onboarding answers, progress and the content tracker under `/admin/*` |
+| **Content author** | Add lessons as MDX in `content/<course>/` ([format below](#writing-lessons)); add downloads to `toolkit/` ([guide](toolkit/README.md)) |
+| **Developer** | Follow **[docs/local-setup.md](docs/local-setup.md)** to clone, run with a local database and seeded test users |
+
+Quick start (details in the setup guide):
+
+```bash
+git clone https://github.com/aipe-labs-org1/aipe-landing-lms.git && cd aipe-landing-lms
+npm install && npm run db:start && npm run db:seed && npm run local:start
+```
+
+## Routes
 
 | Path | What |
 |---|---|
@@ -10,33 +52,22 @@ Landing page, application flow, payments and LMS for AIPE Labs Cohort 1. Next.js
 | `/admin/progress` | Team only. Lessons completed per member per course |
 | `/pay/<token>` | Accepted applicant pays ₹4,999 with Razorpay Checkout |
 | `/login` | Email magic link (paid members and team only) |
-| `/learn` | LMS. Paid members only; team can preview |
+| `/onboarding` | Two-minute set-up form every paid member fills in once (GitHub username, background, tool, stack, product idea). `/learn` redirects here until done |
+| `/learn` | LMS. Paid, onboarded members only; team can preview. `/learn/start` explains how it works |
+| `/learn/toolkit` | Skills, prompts and agents to download. Files and manifest in `toolkit/` |
+| `/admin/onboarding`, `/admin/content` | Team only. Onboarding answers; content tracker (classification, drafts, unrecorded videos) |
 
-## Run locally
+## Local development
 
-```bash
-npm install
-cp .env.example .env.local          # fill in DATABASE_URL and ADMIN_EMAILS at minimum
-npm run db:migrate                  # reads DATABASE_URL from .env.local
-npm run local:start                 # checks setup + database, starts the app in the background
-npm run local:stop
-```
+Full guide: **[docs/local-setup.md](docs/local-setup.md)**. Commands: `npm run db:start | db:seed | db:reset`, `npm run local:start | local:stop | local -- logs`, `npm test`, `npm run typecheck`. Seeded logins are listed in the guide. Without `RESEND_API_KEY`, emails (login and payment links) are printed to the server log.
 
-Next.js serves the frontend (pages) and the backend (API routes, server actions) from one process, so one server covers both.
+### Production: Supabase
 
-| Command | Standalone script (works from any folder) | What it does |
-|---|---|---|
-| `npm run local:start` | `scripts/start.ps1` / `scripts/start.sh` | Checks `node_modules`, `.env.local` and the database, then starts the server and waits until it answers |
-| `npm run local:stop` | `scripts/stop.ps1` / `scripts/stop.sh` | Stops the server and everything it started |
-| `npm run local:status` | `scripts/status.ps1` / `scripts/status.sh` | Shows whether it's running |
-| `npm run local -- restart` | `scripts/restart.ps1` / `scripts/restart.sh` | Stop, then start |
-| `npm run local -- logs` | `scripts/logs.ps1` / `scripts/logs.sh` | Last 50 lines of the server log (`.local/server.log`): login links show up here |
+Production runs on Supabase Postgres. Local Postgres is plain Postgres, which is enough because the app only uses SQL (no Supabase auth or storage).
 
-Options: `--port 4000` (pass it to every command), `--no-db-check` to start without a database. For live logs in the terminal, use `npm run dev` instead.
-
-Without `RESEND_API_KEY`, emails (login links, payment links) are printed to the server log, so you can click through the whole flow locally.
-
-`npm test` runs unit tests (validation, Razorpay signatures, video signing). `npm run typecheck` runs tsc.
+- `DATABASE_URL` on Vercel: the **transaction pooler** string (port 6543). The client already uses `prepare: false` for it.
+- Run migrations from your machine against the **direct** connection (port 5432): `DATABASE_URL="postgres://…:5432/postgres" npm run db:migrate`.
+- All tables are in the `cohort` schema, with row-level security on and no policies, so the Supabase REST API can't read them.
 
 ## Environment variables
 
@@ -78,8 +109,11 @@ One file per lesson: `content/<course>/<day>-<slug>.mdx`. The day comes from the
 title: "Hooks"
 order: 1            # position within the day (default 1)
 type: text          # or video
-videoId: ""         # Bunny Stream video GUID, or "youtube:<id>" (unlisted, not protected)
+videoId: ""         # Bunny Stream GUID, "loom:<id>" or "youtube:<id>" (Loom/YouTube are not protected)
 duration: "20 min"
+category: build     # setup | concepts | build | deploy | launch | demo (shown in /admin/content)
+stack: any          # vercel-supabase | firebase-gcp | any
+status: ready       # draft while still being written or recorded
 ---
 
 Lesson text in Markdown. Code blocks get highlighting and a copy button.
@@ -98,7 +132,8 @@ Also available: `<Note>` and `<Warning>`. Course titles and day-7 outcomes are i
 1. **Apply.** Same email again updates the existing application.
 2. **Accept** (admin). Sets a 72h payment window and emails a `/pay/<token>` link. Blocked when paid + held seats reach 20. Unpaid acceptances expire on the next page load after the deadline and free the seat.
 3. **Pay.** The server creates a Razorpay order. Access is granted only after the Checkout signature verifies or the webhook arrives; both paths call the same idempotent fulfilment, under a lock, so no double enrolment and no 21st seat. The payer is logged in on the spot and gets a welcome email with a 7-day login link.
-4. **Learn.** `/learn/*` checks for a paid enrollment on every request.
+4. **Onboard.** First login sends the member to `/onboarding`; answers go to `cohort.onboarding` (migration 004). Then `/learn/start`.
+5. **Learn.** `/learn/*` checks for a paid enrollment and a completed onboarding on every request. Run `npm run db:migrate` before deploying this version.
 
 ## Social card
 

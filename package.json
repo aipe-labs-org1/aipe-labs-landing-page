@@ -1,5 +1,5 @@
 {
-  "name": "aipe-labs",
+  "name": "aipe-landing-lms",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -13,7 +13,12 @@
     "local": "node scripts/local.mjs",
     "local:start": "node scripts/local.mjs start",
     "local:stop": "node scripts/local.mjs stop",
-    "local:status": "node scripts/local.mjs status"
+    "local:status": "node scripts/local.mjs status",
+    "db": "node scripts/db.mjs",
+    "db:start": "node scripts/db.mjs start",
+    "db:stop": "node scripts/db.mjs stop",
+    "db:reset": "node scripts/db.mjs reset",
+    "db:seed": "node scripts/db.mjs seed"
   },
   "engines": {
     "node": ">=20"

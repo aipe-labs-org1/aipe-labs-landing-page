@@ -3,7 +3,7 @@
 //
 // Next.js serves the frontend (pages) and the backend (API routes, server
 // actions) from one process, so "the server" below means both. The database is
-// the hosted Supabase project in DATABASE_URL.
+// DATABASE_URL (local Postgres via `npm run db:start`, or hosted Supabase).
 //
 // Usage: npm run local -- <start|stop|restart|status|logs> [--port 3000] [--no-db-check]
 
@@ -100,8 +100,8 @@ async function checkDatabase() {
   const sql = postgres(process.env.DATABASE_URL, { prepare: false, max: 1, connect_timeout: 10 });
   try {
     const [{ n }] = await sql`select count(*)::int as n from information_schema.tables
-                              where table_schema = 'public' and table_name in ('users','enrollments','lesson_progress','applications','sessions')`;
-    if (n < 5) warn("database reachable, but tables are missing. Run: npm run db:migrate");
+                              where table_schema = 'cohort' and table_name in ('users','enrollments','lesson_progress','applications','sessions','onboarding')`;
+    if (n < 6) warn("database reachable, but tables are missing. Run: npm run db:migrate");
     else ok("database reachable, tables present");
   } catch (e) {
     fail(`cannot reach the database: ${e.message}`);
