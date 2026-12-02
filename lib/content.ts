@@ -16,6 +16,10 @@ const courseSchema = z.object({
   order: z.number(),
 });
 
+/** How lessons are classified. Used for the badge on a lesson and the /admin/content tracker. */
+export const CATEGORIES = ["setup", "concepts", "build", "deploy", "launch", "demo"] as const;
+export const STACKS = ["vercel-supabase", "firebase-gcp", "any"] as const;
+
 const lessonFrontMatter = z.object({
   title: z.string(),
   day: z.number().int().min(1).max(COHORT.courseDays).optional(),
@@ -24,6 +28,12 @@ const lessonFrontMatter = z.object({
   videoId: z.string().optional(),
   duration: z.string().optional(),
   summary: z.string().optional(),
+  /** What the lesson is about. Leave out and it shows as "unclassified" in /admin/content. */
+  category: z.enum(CATEGORIES).optional(),
+  /** Deployment stack the lesson assumes. */
+  stack: z.enum(STACKS).optional(),
+  /** "draft" = still being written or recorded (tracked in /admin/content). */
+  status: z.enum(["draft", "ready"]).default("ready"),
 });
 
 export type Course = z.infer<typeof courseSchema> & { slug: string; lessons: LessonMeta[] };

@@ -6,6 +6,7 @@ import { COHORT } from "./cohort";
 import { db } from "./db";
 import { sendEmail } from "./email";
 import { appUrl, isAdmin } from "./env";
+import { hasOnboarded } from "./onboarding";
 import { hashToken, newToken } from "./tokens";
 
 const SESSION_COOKIE = "aipe_session";
@@ -127,4 +128,14 @@ export async function requireAdmin(): Promise<string> {
   const email = await sessionEmail();
   if (!email || !isAdmin(email)) notFound();
   return email;
+}
+
+/**
+ * Gate for /learn. Everything requireMember checks, plus: paid members who haven't done the
+ * onboarding form go there first. The team skips it so they can preview the LMS.
+ */
+export async function requireOnboardedMember(next = "/learn"): Promise<Member> {
+  const member = await requireMember(next);
+  if (!isAdmin(member.email) && !(await hasOnboarded(member.id))) redirect("/onboarding");
+  return member;
 }

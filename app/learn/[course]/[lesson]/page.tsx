@@ -73,7 +73,7 @@ export default async function LessonPage({ params }: Params) {
         </aside>
 
         <article style={{ minWidth: 0 }}>
-          <div className="label">Day {lesson.day}{lesson.duration ? ` · ${lesson.duration}` : ""}</div>
+          <div className="label">Day {lesson.day}{lesson.duration ? ` · ${lesson.duration}` : ""}{lesson.category ? ` · ${lesson.category}` : ""}</div>
           <div className="prose">
             <h1>{lesson.title}</h1>
             {lesson.type === "video" && <Video videoId={lesson.videoId} title={lesson.title} />}

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import { test } from "node:test";
 import { verifyPaymentSignature, verifyWebhookSignature } from "../lib/razorpay.ts";
-import { normalizePhone, validateApplication } from "../lib/validation.ts";
+import { normalizePhone, validateApplication, validateOnboarding } from "../lib/validation.ts";
 import { videoEmbedUrl } from "../lib/video.ts";
 
 test("phone numbers normalise to E.164", () => {
@@ -51,4 +51,21 @@ test("Bunny video URLs are signed and expire", () => {
   assert.equal(url.searchParams.get("token"), createHash("sha256").update("key" + "vid-1" + expires).digest("hex"));
   assert.equal(videoEmbedUrl(""), null);
   assert.match(videoEmbedUrl("youtube:abc")!, /youtube-nocookie\.com\/embed\/abc/);
+});
+
+test("Loom videos embed from their id", () => {
+  assert.match(videoEmbedUrl("loom:abc123")!, /^https:\/\/www\.loom\.com\/embed\/abc123\?/);
+  assert.equal(videoEmbedUrl("loom:a/b")!.includes("a%2Fb"), true);
+});
+
+test("onboarding validation accepts GitHub URLs and @handles, rejects bad choices", () => {
+  const base = { background: "some-code", idea: "A WhatsApp FAQ bot for my clinic", stage: "idea", ai_tool: "both", stack: "vercel-supabase", os: "mac", ai_plan: "claude" };
+  for (const gh of ["asha-rao", "@asha-rao", "https://github.com/asha-rao/", "https://github.com/asha-rao/repo"]) {
+    const r = validateOnboarding({ ...base, github_username: gh });
+    assert.equal(r.ok, true, gh);
+    if (r.ok) assert.equal(r.value.github_username, "asha-rao");
+  }
+  const bad = validateOnboarding({ ...base, github_username: "not valid!", stack: "aws", idea: "short" });
+  assert.equal(bad.ok, false);
+  if (!bad.ok) assert.deepEqual(Object.keys(bad.errors).sort(), ["github_username", "idea", "stack"]);
 });

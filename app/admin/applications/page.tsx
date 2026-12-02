@@ -42,7 +42,11 @@ export default async function ApplicationsPage({
     <main className="page">
       <div className="row" style={{ justifyContent: "space-between" }}>
         <h1 style={{ marginBottom: 0 }}>Applications</h1>
-        <Link href="/admin/progress" className="small">Member progress →</Link>
+        <span className="row" style={{ gap: 16 }}>
+          <Link href="/admin/onboarding" className="small">Onboarding →</Link>
+          <Link href="/admin/progress" className="small">Member progress →</Link>
+          <Link href="/admin/content" className="small">Content →</Link>
+        </span>
       </div>
 
       <div className="stats">

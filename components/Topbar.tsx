@@ -9,6 +9,7 @@ export function Topbar({ email, admin }: { email?: string | null; admin?: boolea
         </Link>
         <nav>
           {email && <Link href="/learn">Courses</Link>}
+          {email && <Link href="/learn/toolkit">Toolkit</Link>}
           {admin && <Link href="/admin/applications">Admin</Link>}
           {email ? (
             <form action="/logout" method="post">
